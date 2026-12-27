@@ -1,0 +1,42 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goarch: amd64, goarm: "7", gomips: "", gomips64: "", suffix: amd64 }
+          - { goarch: arm64, goarm: "7", gomips: "", gomips64: "", suffix: arm64 }
+          - { goarch: arm, goarm: "7", gomips: "", gomips64: "", suffix: armv7 }
+          - { goarch: mipsle, goarm: "7", gomips: softfloat, gomips64: "", suffix: mipsle-softfloat }
+          - { goarch: mips64le, goarm: "7", gomips: "", gomips64: softfloat, suffix: mips64le-softfloat }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          GOMIPS: ${{ matrix.gomips }}
+          GOMIPS64: ${{ matrix.gomips64 }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags "-s -w" \
+            -o "dist/openai-stream-bridge-linux-${{ matrix.suffix }}" .
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

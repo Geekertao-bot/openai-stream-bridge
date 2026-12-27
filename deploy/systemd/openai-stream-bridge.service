@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenAI stream bridge (streaming upstream -> non-streaming client)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/default/openai-stream-bridge
+ExecStart=/usr/local/bin/openai-stream-bridge -listen ${LISTEN} -upstream ${UPSTREAM_BASE} -timeout ${UPSTREAM_TIMEOUT}
+Restart=always
+RestartSec=3
+DynamicUser=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

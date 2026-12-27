@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+# OpenWrt procd init script for openai-stream-bridge
+# /etc/init.d/openai_stream_bridge
+
+USE_PROCD=1
+START=95
+STOP=10
+
+PROG=/usr/bin/openai-stream-bridge
+
+start_service() {
+	config_load openai_stream_bridge
+	config_get listen main listen "0.0.0.0:8099"
+	config_get upstream main upstream ""
+	config_get timeout main timeout "15m"
+	config_get verbose main verbose "0"
+
+	[ -n "$upstream" ] || {
+		logger -t openai-stream-bridge "upstream not configured in /etc/config/openai_stream_bridge"
+		return 1
+	}
+
+	procd_open_instance
+	procd_set_param command "$PROG" -listen "$listen" -upstream "$upstream" -timeout "$timeout"
+	case "$verbose" in
+		1|true|TRUE|yes) procd_append_param command -verbose ;;
+	esac
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
